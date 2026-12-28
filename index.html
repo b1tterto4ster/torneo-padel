@@ -1160,21 +1160,18 @@
                 <span class="g-status px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusClass}">${escapeHtml(statusText)}</span>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-                <div class="grid grid-cols-2 gap-2 sm:hidden">
-                  <div class="g-name-a text-xs font-bold truncate px-2.5 py-2 rounded-lg border ${winnerId === m.playerA ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerB ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center justify-between sm:justify-start gap-2 sm:flex-1 min-w-0">
+                  <div class="g-name-a flex-1 min-w-0 text-xs sm:text-sm font-bold leading-snug break-words px-2.5 py-2 rounded-lg border ${winnerId === m.playerA ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerB ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
                     ${escapeHtml(getPlayerName(m.playerA))}
                   </div>
-                  <div class="g-name-b text-xs font-bold truncate px-2.5 py-2 rounded-lg border text-right ${winnerId === m.playerB ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerA ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
+                  <span class="text-[11px] font-black text-slate-500 shrink-0">vs</span>
+                  <div class="g-name-b flex-1 min-w-0 text-xs sm:text-sm font-bold leading-snug break-words px-2.5 py-2 rounded-lg border text-right ${winnerId === m.playerB ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerA ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
                     ${escapeHtml(getPlayerName(m.playerB))}
                   </div>
                 </div>
 
-                <div class="hidden sm:block sm:col-span-4 g-name-a text-sm font-bold truncate px-2.5 py-2 rounded-lg border ${winnerId === m.playerA ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerB ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
-                  ${escapeHtml(getPlayerName(m.playerA))}
-                </div>
-
-                <div class="sm:col-span-4 flex items-center justify-center gap-1.5 shrink-0">
+                <div class="flex items-center justify-center gap-2 shrink-0">
                   <input
                     type="number"
                     min="0"
@@ -1186,7 +1183,7 @@
                     data-group="${groupKey}"
                     data-side="A"
                     placeholder="${escapeHtml(unit)}"
-                    class="group-score-input w-16 sm:w-14 min-h-[44px] text-center rounded-xl border border-slate-700 bg-slate-900 text-base font-black text-white outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/30 placeholder:text-[11px] placeholder:text-slate-600"
+                    class="group-score-input w-16 min-h-[44px] text-center rounded-xl border border-slate-700 bg-slate-900 text-base font-black text-white outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/30 placeholder:text-[11px] placeholder:text-slate-600"
                   />
                   <span class="font-black text-slate-500">-</span>
                   <input
@@ -1200,12 +1197,8 @@
                     data-group="${groupKey}"
                     data-side="B"
                     placeholder="${escapeHtml(unit)}"
-                    class="group-score-input w-16 sm:w-14 min-h-[44px] text-center rounded-xl border border-slate-700 bg-slate-900 text-base font-black text-white outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/30 placeholder:text-[11px] placeholder:text-slate-600"
+                    class="group-score-input w-16 min-h-[44px] text-center rounded-xl border border-slate-700 bg-slate-900 text-base font-black text-white outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/30 placeholder:text-[11px] placeholder:text-slate-600"
                   />
-                </div>
-
-                <div class="hidden sm:block sm:col-span-4 g-name-b text-sm font-bold truncate px-2.5 py-2 rounded-lg border text-right ${winnerId === m.playerB ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerA ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
-                  ${escapeHtml(getPlayerName(m.playerB))}
                 </div>
               </div>
             </div>
@@ -1417,8 +1410,9 @@
           const mm = sObj?.miniMatches[idx];
           if (!mm) return;
 
-          const raw = e.target.value.trim();
-          const val = raw === '' ? '' : Math.max(0, parseInt(raw, 10) || 0);
+          const clean = e.target.value.replace(/\D/g, '').slice(0, 2);
+          if (e.target.value !== clean) e.target.value = clean;
+          const val = clean === '' ? '' : Math.min(99, Math.max(0, parseInt(clean, 10) || 0));
           if (e.target.dataset.side === 'A') mm.gamesA = val;
           else mm.gamesB = val;
 
