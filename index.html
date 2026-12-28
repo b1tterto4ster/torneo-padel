@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Pádel 1v1 Master — Gestor de Torneo</title>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Estilos base del tema oscuro premium de club de pádel */
+    body {
+      background-color: #0B1220;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-header {
+      background: linear-gradient(135deg, rgba(11, 18, 32, 0.98) 0%, rgba(15, 23, 42, 0.96) 55%, rgba(20, 83, 45, 0.55) 100%);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .glass-card {
+      background: rgba(20, 30, 48, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    /* Área segura para barra inferior en dispositivos con notch / home indicator */
+    .safe-bottom-bar {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    /* Ocultar flechas nativas en inputs numéricos */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-8 selection:bg-lime-400 selection:text-slate-950">
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 max-w-sm ml-auto pointer-events-none"></div>
+
+  <!-- Modal de confirmación personalizado (sin alert/confirm nativos) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-lg font-extrabold text-white">Confirmar acción</h3>
+      <p id="confirm-message" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button id="confirm-cancel-btn" type="button" class="px-4 min-h-[44px] rounded-xl text-sm font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirm-accept-btn" type="button" class="px-4 min-h-[44px] rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 transition cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabecera principal -->
+  <header class="glass-header shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <!-- Logo SVG de pala de pádel -->
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-lime-400/15 border border-lime-400/35 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 text-lime-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="10.5" cy="9.5" r="6.5" />
+              <path d="M15.2 14.2 21 20" stroke-width="2.5" />
+              <circle cx="8.5" cy="7.5" r="0.7" fill="currentColor" />
+              <circle cx="12.5" cy="7.5" r="0.7" fill="currentColor" />
+              <circle cx="8.5" cy="11.5" r="0.7" fill="currentColor" />
+              <circle cx="12.5" cy="11.5" r="0.7" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-lime-400/15 text-lime-300 border border-lime-400/30">
+                1 vs 1 • Revés &amp; Drive
+              </span>
+              <span id="header-format-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-400/15 text-sky-300 border border-sky-400/30">
+                A 6 juegos
+              </span>
+            </div>
+            <h1 class="text-xl sm:text-3xl font-black tracking-tight text-white mt-0.5 truncate">
+              Torneo de Pádel 1 vs 1
+            </h1>
+          </div>
+        </div>
+
+        <!-- Botones de utilidad -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-save-now" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer">
+            Guardar
+          </button>
+          <button id="btn-load-saved" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer">
+            Cargar
+          </button>
+          <button id="btn-reset-all" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold bg-rose-600/90 hover:bg-rose-500 text-white transition cursor-pointer">
+            Reiniciar
+          </button>
+        </div>
+      </div>
+
+      <!-- Navegación superior para tablet / escritorio -->
+      <nav aria-label="Fases del torneo" class="hidden md:grid mt-5 grid-cols-3 gap-2 bg-slate-950/60 p-1.5 rounded-2xl border border-slate-800">
+        <button type="button" data-tab="setup" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition cursor-pointer">
+          <span>1. Configuración y Grupos</span>
+        </button>
+        <button type="button" data-tab="groups" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition cursor-pointer">
+          <span>2. Fase de Grupos</span>
+          <span id="badge-groups-progress" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-sky-400/20 text-sky-300 border border-sky-400/30">0/12</span>
+        </button>
+        <button type="button" data-tab="finals" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition cursor-pointer">
+          <span>3. Fase Final</span>
+          <span id="badge-champion-star" class="hidden text-amber-400">★</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 1: CONFIGURACIÓN, JUGADORES, BOMBOS Y SORTEO DE GRUPOS      -->
+    <!-- =================================================================== -->
+    <section id="section-setup" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Nombres de los 6 jugadores -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-white">6 Jugadores</h2>
+              <p class="text-xs sm:text-sm text-slate-400">Edita los nombres de los participantes del torneo.</p>
+            </div>
+            <button id="btn-sample-names" type="button" class="px-3 min-h-[40px] rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+              Nombres de ejemplo
+            </button>
+          </div>
+          <div id="players-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Formato de partido y puntuación -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-4 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-white">Formato y Puntuación</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Configura la duración de cada partido y la puntuación.</p>
+          </div>
+
+          <div class="space-y-3.5">
+            <div>
+              <label for="match-format-select" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                Modo de partido
+              </label>
+              <select id="match-format-select" class="w-full min-h-[46px] rounded-xl bg-slate-900 border border-slate-700 px-3.5 text-base sm:text-sm font-semibold text-white outline-none focus:ring-2 focus:ring-lime-400 focus:border-lime-400">
+                <option value="A 6 juegos">A 6 juegos</option>
+                <option value="Set corto a 4 juegos">Set corto a 4 juegos</option>
+                <option value="Tie-break normal (a 7 pts)">Tie-break normal (a 7 pts)</option>
+                <option value="Súper tie-break (a 10 pts)">Súper tie-break (a 10 pts)</option>
+                <option value="Partido a 9 juegos">Partido a 9 juegos</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="points-win-input" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Pts por victoria
+                </label>
+                <input id="points-win-input" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="10" value="3" class="w-full min-h-[46px] text-center rounded-xl bg-slate-900 border border-slate-700 px-3 text-base font-bold text-white outline-none focus:ring-2 focus:ring-lime-400" />
+              </div>
+              <div>
+                <label for="points-loss-input" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Pts por derrota
+                </label>
+                <input id="points-loss-input" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="5" value="0" class="w-full min-h-[46px] text-center rounded-xl bg-slate-900 border border-slate-700 px-3 text-base font-bold text-white outline-none focus:ring-2 focus:ring-lime-400" />
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                Formato de la Gran Final
+              </span>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="setup-final-bo3-btn" type="button" class="min-h-[44px] rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer">
+                  Mejor de 3 (gana 2)
+                </button>
+                <button id="setup-final-bo5-btn" type="button" class="min-h-[44px] rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer">
+                  Mejor de 5 (gana 3)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sorteo de Grupos: Aleatorio o por Bombos -->
+      <div class="glass-card rounded-2xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white">2 Grupos de 3 Jugadores</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Genera los grupos de forma aleatoria o usando 3 bombos (2 jugadores por bombo).</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-950/70 p-1 border border-slate-800 self-start">
+            <button id="mode-random-btn" type="button" class="px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">
+              Sorteo aleatorio
+            </button>
+            <button id="mode-pots-btn" type="button" class="px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">
+              Por Bombos
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel Aleatorio -->
+        <div id="random-mode-panel" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/70 rounded-2xl p-4 border border-slate-800">
+          <p class="text-xs sm:text-sm text-slate-300">
+            Mezcla los 6 jugadores al azar para formar el <strong class="text-sky-300">Grupo A</strong> y el <strong class="text-lime-300">Grupo B</strong>.
+          </p>
+          <button id="btn-draw-random-groups" type="button" class="w-full sm:w-auto px-5 min-h-[46px] rounded-xl text-sm font-extrabold bg-sky-400 hover:bg-sky-300 text-slate-950 transition cursor-pointer shrink-0">
+            Sortear Grupos
+          </button>
+        </div>
+
+        <!-- Panel Bombos -->
+        <div id="pots-mode-panel" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-sky-400/10 rounded-2xl p-4 border border-sky-400/25">
+            <p class="text-xs sm:text-sm text-sky-100">
+              Cada bombo tiene 2 jugadores: se envía <strong>1 al Grupo A</strong> y <strong>1 al Grupo B</strong>.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-draw-pots-random" type="button" class="flex-1 sm:flex-none px-4 min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold bg-sky-400 hover:bg-sky-300 text-slate-950 transition cursor-pointer">
+                Repartir al azar
+              </button>
+              <button id="btn-apply-pots-manual" type="button" class="flex-1 sm:flex-none px-4 min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold bg-lime-400 hover:bg-lime-300 text-slate-950 transition cursor-pointer">
+                Aplicar orden (1.º A / 2.º B)
+              </button>
+            </div>
+          </div>
+          <div id="pots-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        </div>
+
+        <!-- Vista previa de Grupos A y B -->
+        <div id="groups-preview-area" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
+          <p class="text-xs sm:text-sm text-slate-400 text-center sm:text-left">
+            Al sortear o aplicar los grupos se reinician y generan los 12 partidos (6 por grupo).
+          </p>
+          <button id="btn-go-to-groups" type="button" class="w-full sm:w-auto px-6 min-h-[48px] rounded-xl text-sm font-black bg-lime-400 hover:bg-lime-300 text-slate-950 transition cursor-pointer">
+            Ir a Fase de Grupos →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 2: FASE DE GRUPOS                                           -->
+    <!-- =================================================================== -->
+    <section id="section-groups" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-4 sm:p-6 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-white">Fase de Grupos — Todos contra Todos</h2>
+            <p class="text-xs sm:text-sm text-slate-400">
+              1 partido en <strong class="text-sky-300">Cruzado de revés</strong> y 1 en <strong class="text-lime-300">Cruzado de drive</strong> por pareja. Usa <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px]">Tab</kbd> para pasar de marcador sin perder el foco.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200">
+              Victoria: <strong id="rule-pts-win" class="text-lime-400">3</strong> pts · Derrota: <strong id="rule-pts-loss" class="text-slate-300">0</strong> pts
+            </span>
+            <button id="btn-go-to-finals" type="button" class="px-4 min-h-[44px] rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs sm:text-sm font-extrabold transition cursor-pointer">
+              Ir a Fase Final →
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div id="group-a-container" class="space-y-4 bg-slate-900/60 rounded-2xl p-3.5 sm:p-5 border border-slate-800"></div>
+          <div id="group-b-container" class="space-y-4 bg-slate-900/60 rounded-2xl p-3.5 sm:p-5 border border-slate-800"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 3: FASE FINAL (SEMIFINALES + FINAL + RPS)                   -->
+    <!-- =================================================================== -->
+    <section id="section-finals" class="hidden space-y-6">
+      <!-- Banner de Campeón -->
+      <div id="champion-banner" class="hidden rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-lime-400 text-slate-950 p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-950/15 flex items-center justify-center shrink-0 text-2xl">
+              🏆
+            </div>
+            <div>
+              <span class="text-[11px] font-black uppercase tracking-wider bg-slate-950/15 px-2 py-0.5 rounded-full">
+                Campeón del Torneo
+              </span>
+              <h2 id="champion-name-display" class="text-2xl sm:text-3xl font-black mt-0.5"></h2>
+              <p id="champion-subtitle-display" class="text-xs sm:text-sm font-bold opacity-90"></p>
+            </div>
+          </div>
+          <button id="btn-new-tournament" type="button" class="px-4 min-h-[44px] rounded-xl bg-slate-950 text-white text-xs sm:text-sm font-bold hover:bg-slate-800 transition cursor-pointer">
+            Nuevo Torneo
+          </button>
+        </div>
+      </div>
+
+      <!-- Cuadro Final -->
+      <div class="glass-card rounded-2xl p-4 sm:p-6 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-white">Cuadro Final — Eliminación Directa</h2>
+            <p class="text-xs sm:text-sm text-slate-400">
+              Semifinales cruzadas al mejor de 3 y Final configurable al mejor de 3 o 5 partidos.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase text-slate-400 mr-1">Final:</span>
+            <button id="final-best-of-3-btn" type="button" class="px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer">
+              Al mejor de 3
+            </button>
+            <button id="final-best-of-5-btn" type="button" class="px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer">
+              Al mejor de 5
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div id="semi-1-card" class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 space-y-4"></div>
+          <div id="semi-2-card" class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 space-y-4"></div>
+        </div>
+
+        <div id="final-card" class="rounded-2xl border-2 border-lime-400/35 bg-slate-900/80 p-4 sm:p-5 space-y-4"></div>
+      </div>
+
+      <!-- Módulo Interactivo de Piedra, Papel o Tijera -->
+      <div id="rps-module" class="glass-card rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="border-b border-slate-800 pb-3">
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
+            Desempate Táctico
+          </span>
+          <h3 class="text-lg font-extrabold text-white mt-1">Piedra, Papel o Tijera</h3>
+          <p class="text-xs sm:text-sm text-slate-400">
+            En un partido decisivo (ej. 1–1 en semis o empate en final), el ganador elige <strong>diagonal</strong> o <strong>saque</strong>.
+          </p>
+        </div>
+        <div id="rps-content" class="space-y-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="border-t border-slate-800 bg-slate-950/60 py-3.5 px-4 text-center text-xs text-slate-400">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5">
+      <span>Pádel 1v1 Master · 6 jugadores · Cruzado de revés &amp; drive</span>
+      <span id="autosave-status" class="text-lime-400 font-medium">Autoguardado activo</span>
+    </div>
+  </footer>
+
+  <!-- Barra de navegación inferior fija en móvil -->
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 px-2 pt-2 safe-bottom-bar shadow-2xl">
+    <div class="grid grid-cols-3 gap-1.5 max-w-md mx-auto">
+      <button type="button" data-tab="setup" class="mobile-tab-btn flex flex-col items-center justify-center min-h-[52px] rounded-xl text-[11px] font-bold transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span>Configurar</span>
+      </button>
+      <button type="button" data-tab="groups" class="mobile-tab-btn relative flex flex-col items-center justify-center min-h-[52px] rounded-xl text-[11px] font-bold transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span>Grupos</span>
+        <span id="mobile-badge-groups-progress" class="absolute top-1 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black bg-sky-400 text-slate-950 leading-none">0/12</span>
+      </button>
+      <button type="button" data-tab="finals" class="mobile-tab-btn relative flex flex-col items-center justify-center min-h-[52px] rounded-xl text-[11px] font-bold transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-7a5 5 0 01-5-5V6h4m10 8a5 5 0 005-5V6h-4M6 4h12v6a6 6 0 01-12 0V4z" />
+        </svg>
+        <span>Fase Final</span>
+        <span id="mobile-badge-champion-star" class="hidden absolute top-1 right-3 text-amber-400 text-xs leading-none">★</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // CONSTANTES Y ESTADO INICIAL
+    // =========================================================================
+    const STORAGE_KEY = 'padel_1v1_master_v2';
+    const DIAGONALS = {
+      REVES: 'Cruzado de revés',
+      DRIVE: 'Cruzado de drive',
+    };
+
+    function createSeriesState(title, bestOf) {
+      const miniMatches = [];
+      for (let i = 0; i < bestOf; i++) {
+        miniMatches.push({
+          index: i,
+          defaultDiagonal: i % 2 === 0 ? DIAGONALS.REVES : DIAGONALS.DRIVE,
+          chosenDiagonal: null,
+          firstServerId: null,
+          gamesA: '',
+          gamesB: '',
+          winnerId: null,
+        });
+      }
+      return {
+        title,
+        bestOf,
+        winsNeeded: Math.ceil(bestOf / 2),
+        player1Id: null,
+        player2Id: null,
+        rps: {
+          winnerId: null,
+          choiceType: null, // 'diagonal' | 'server'
+          diagonalChoice: null,
+          serverChoiceId: null,
+          lastRoll: null,
+        },
+        miniMatches,
+      };
+    }
+
+    function generateSingleGroupMatches(groupKey, playerIds) {
+      const matches = [];
+      let num = 1;
+      for (let i = 0; i < playerIds.length; i++) {
+        for (let j = i + 1; j < playerIds.length; j++) {
+          const pA = playerIds[i];
+          const pB = playerIds[j];
+          matches.push({
+            id: `${groupKey}-m${num++}`,
+            group: groupKey,
+            playerA: pA,
+            playerB: pB,
+            diagonal: DIAGONALS.REVES,
+            gamesA: '',
+            gamesB: '',
+            winnerId: null,
+          });
+          matches.push({
+            id: `${groupKey}-m${num++}`,
+            group: groupKey,
+            playerA: pA,
+            playerB: pB,
+            diagonal: DIAGONALS.DRIVE,
+            gamesA: '',
+            gamesB: '',
+            winnerId: null,
+          });
+        }
+      }
+      return matches;
+    }
+
+    function generateGroupMatches(groups) {
+      return [
+        ...generateSingleGroupMatches('A', groups.A),
+        ...generateSingleGroupMatches('B', groups.B),
+      ];
+    }
+
+    function createDefaultState() {
+      const groups = {
+        A: ['p1', 'p3', 'p5'],
+        B: ['p2', 'p4', 'p6'],
+      };
+      return {
+        activeTab: 'setup',
+        groupCreationMode: 'random', // 'random' | 'pots'
+        players: [
+          { id: 'p1', name: 'Jugador 1' },
+          { id: 'p2', name: 'Jugador 2' },
+          { id: 'p3', name: 'Jugador 3' },
+          { id: 'p4', name: 'Jugador 4' },
+          { id: 'p5', name: 'Jugador 5' },
+          { id: 'p6', name: 'Jugador 6' },
+        ],
+        pots: {
+          pot1: ['p1', 'p2'],
+          pot2: ['p3', 'p4'],
+          pot3: ['p5', 'p6'],
+        },
+        matchFormat: 'A 6 juegos',
+        pointsWin: 3,
+        pointsLoss: 0,
+        groups,
+        groupMatches: generateGroupMatches(groups),
+        finalBestOf: 3,
+        selectedRpsSeries: 'semi1',
+        knockout: {
+          semi1: createSeriesState('Semifinal 1 (1.º Gr. A vs 2.º Gr. B)', 3),
+          semi2: createSeriesState('Semifinal 2 (1.º Gr. B vs 2.º Gr. A)', 3),
+          final: createSeriesState('Gran Final', 3),
+        },
+      };
+    }
+
+    let state = createDefaultState();
+
+    // =========================================================================
+    // UTILIDADES GENERALES
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getPlayerName(playerId) {
+      if (!playerId) return 'Por definir';
+      const p = state.players.find((item) => item.id === playerId);
+      return p ? (p.name.trim() || 'Jugador') : 'Por definir';
+    }
+
+    function getScoreUnitLabel() {
+      const fmt = (state.matchFormat || '').toLowerCase();
+      return fmt.includes('tie-break') || fmt.includes('pts') ? 'pts' : 'juegos';
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function computeAutoWinner(scoreA, scoreB, pAId, pBId) {
+      const hasA = scoreA !== '' && scoreA !== null && scoreA !== undefined && !Number.isNaN(Number(scoreA));
+      const hasB = scoreB !== '' && scoreB !== null && scoreB !== undefined && !Number.isNaN(Number(scoreB));
+      if (!hasA || !hasB) return { winnerId: null, isTie: false, isEmpty: true };
+      const numA = Number(scoreA);
+      const numB = Number(scoreB);
+      if (numA === numB) return { winnerId: null, isTie: true, isEmpty: false };
+      return { winnerId: numA > numB ? pAId : pBId, isTie: false, isEmpty: false };
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        error: 'bg-rose-700 text-white border-rose-500',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        info: 'bg-slate-800 text-white border-slate-600',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold shadow-xl transition duration-200 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function openConfirm({ title, message, confirmText = 'Confirmar', onConfirm }) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const acceptBtn = document.getElementById('confirm-accept-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      acceptBtn.textContent = confirmText;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        acceptBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+      cancelBtn.onclick = close;
+      acceptBtn.onclick = () => {
+        close();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // GUARDADO Y CARGA EN LOCALSTORAGE
+    // =========================================================================
+    function saveState(silent = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const statusEl = document.getElementById('autosave-status');
+        if (statusEl) {
+          const t = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          statusEl.textContent = `Guardado ${t}`;
+        }
+        if (!silent) showToast('Torneo guardado correctamente.', 'success');
+      } catch (err) {
+        if (!silent) showToast('No se pudo guardar en este navegador.', 'error');
+      }
+    }
+
+    function loadState(silent = false) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          if (!silent) showToast('No hay datos guardados todavía.', 'warning');
+          return false;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.players) || parsed.players.length !== 6) {
+          if (!silent) showToast('Los datos guardados no son válidos.', 'error');
+          return false;
+        }
+        const base = createDefaultState();
+        state = {
+          ...base,
+          ...parsed,
+          groups: parsed.groups?.A?.length === 3 && parsed.groups?.B?.length === 3 ? parsed.groups : base.groups,
+          groupMatches: Array.isArray(parsed.groupMatches) && parsed.groupMatches.length === 12
+            ? parsed.groupMatches
+            : generateGroupMatches(parsed.groups || base.groups),
+          knockout: {
+            semi1: { ...base.knockout.semi1, ...(parsed.knockout?.semi1 || {}) },
+            semi2: { ...base.knockout.semi2, ...(parsed.knockout?.semi2 || {}) },
+            final: { ...createSeriesState('Gran Final', parsed.finalBestOf || 3), ...(parsed.knockout?.final || {}) },
+          },
+        };
+        syncKnockoutPlayersFromStandings();
+        renderAll();
+        if (!silent) showToast('Torneo cargado.', 'success');
+        return true;
+      } catch (err) {
+        if (!silent) showToast('Error al leer los datos guardados.', 'error');
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // LÓGICA DE CLASIFICACIÓN Y DESEMPATES EN GRUPOS
+    // =========================================================================
+    function computeGroupStandings(groupKey) {
+      const playerIds = state.groups[groupKey] || [];
+      const matches = state.groupMatches.filter((m) => m.group === groupKey);
+      const stats = {};
+
+      playerIds.forEach((pid) => {
+        stats[pid] = {
+          playerId: pid,
+          played: 0,
+          wins: 0,
+          losses: 0,
+          points: 0,
+          gamesFor: 0,
+          gamesAgainst: 0,
+          gameDiff: 0,
+        };
+      });
+
+      matches.forEach((m) => {
+        if (!m.winnerId) return;
+        const gA = Number(m.gamesA) || 0;
+        const gB = Number(m.gamesB) || 0;
+
+        if (stats[m.playerA]) {
+          stats[m.playerA].played += 1;
+          stats[m.playerA].gamesFor += gA;
+          stats[m.playerA].gamesAgainst += gB;
+        }
+        if (stats[m.playerB]) {
+          stats[m.playerB].played += 1;
+          stats[m.playerB].gamesFor += gB;
+          stats[m.playerB].gamesAgainst += gA;
+        }
+
+        const loserId = m.winnerId === m.playerA ? m.playerB : m.playerA;
+        if (stats[m.winnerId]) {
+          stats[m.winnerId].wins += 1;
+          stats[m.winnerId].points += Number(state.pointsWin) || 0;
+        }
+        if (stats[loserId]) {
+          stats[loserId].losses += 1;
+          stats[loserId].points += Number(state.pointsLoss) || 0;
+        }
+      });
+
+      Object.values(stats).forEach((s) => {
+        s.gameDiff = s.gamesFor - s.gamesAgainst;
+      });
+
+      const getH2HPoints = (idA, idB, tiedSet) => {
+        let ptsA = 0;
+        let ptsB = 0;
+        matches.forEach((m) => {
+          if (!m.winnerId) return;
+          if (!tiedSet.has(m.playerA) || !tiedSet.has(m.playerB)) return;
+          const isPair = (m.playerA === idA && m.playerB === idB) || (m.playerA === idB && m.playerB === idA);
+          if (!isPair) return;
+          const loser = m.winnerId === m.playerA ? m.playerB : m.playerA;
+          if (m.winnerId === idA) ptsA += Number(state.pointsWin) || 0;
+          if (loser === idA) ptsA += Number(state.pointsLoss) || 0;
+          if (m.winnerId === idB) ptsB += Number(state.pointsWin) || 0;
+          if (loser === idB) ptsB += Number(state.pointsLoss) || 0;
+        });
+        return { ptsA, ptsB };
+      };
+
+      const sorted = Object.values(stats).sort((a, b) => {
+        // 1) Puntos
+        if (b.points !== a.points) return b.points - a.points;
+        // 2) Enfrentamiento directo entre empatados
+        const tiedSet = new Set(
+          Object.values(stats).filter((s) => s.points === a.points).map((s) => s.playerId)
+        );
+        const h2h = getH2HPoints(a.playerId, b.playerId, tiedSet);
+        if (h2h.ptsB !== h2h.ptsA) return h2h.ptsB - h2h.ptsA;
+        // 3) Diferencia de juegos/puntos
+        if (b.gameDiff !== a.gameDiff) return b.gameDiff - a.gameDiff;
+        // 4) Juegos/puntos a favor
+        if (b.gamesFor !== a.gamesFor) return b.gamesFor - a.gamesFor;
+        return getPlayerName(a.playerId).localeCompare(getPlayerName(b.playerId), 'es');
+      });
+
+      return sorted;
+    }
+
+    function getSeriesScore(series) {
+      let wins1 = 0;
+      let wins2 = 0;
+      series.miniMatches.forEach((mm) => {
+        if (mm.winnerId && mm.winnerId === series.player1Id) wins1 += 1;
+        if (mm.winnerId && mm.winnerId === series.player2Id) wins2 += 1;
+      });
+      return { wins1, wins2 };
+    }
+
+    function getSeriesWinner(series) {
+      if (!series.player1Id || !series.player2Id) return null;
+      const { wins1, wins2 } = getSeriesScore(series);
+      if (wins1 >= series.winsNeeded) return series.player1Id;
+      if (wins2 >= series.winsNeeded) return series.player2Id;
+      return null;
+    }
+
+    function resetSeriesIfPlayersChanged(series, newP1, newP2) {
+      if (series.player1Id !== newP1 || series.player2Id !== newP2) {
+        series.player1Id = newP1;
+        series.player2Id = newP2;
+        series.rps = {
+          winnerId: null,
+          choiceType: null,
+          diagonalChoice: null,
+          serverChoiceId: null,
+          lastRoll: null,
+        };
+        series.miniMatches.forEach((mm, idx) => {
+          mm.defaultDiagonal = idx % 2 === 0 ? DIAGONALS.REVES : DIAGONALS.DRIVE;
+          mm.chosenDiagonal = null;
+          mm.firstServerId = null;
+          mm.gamesA = '';
+          mm.gamesB = '';
+          mm.winnerId = null;
+        });
+      }
+    }
+
+    function syncKnockoutPlayersFromStandings() {
+      const standA = computeGroupStandings('A');
+      const standB = computeGroupStandings('B');
+
+      resetSeriesIfPlayersChanged(state.knockout.semi1, standA[0]?.playerId || null, standB[1]?.playerId || null);
+      resetSeriesIfPlayersChanged(state.knockout.semi2, standB[0]?.playerId || null, standA[1]?.playerId || null);
+
+      const w1 = getSeriesWinner(state.knockout.semi1);
+      const w2 = getSeriesWinner(state.knockout.semi2);
+      resetSeriesIfPlayersChanged(state.knockout.final, w1, w2);
+    }
+
+    function setFinalBestOf(bestOf) {
+      state.finalBestOf = bestOf;
+      const prev = state.knockout.final;
+      const next = createSeriesState('Gran Final', bestOf);
+      next.player1Id = prev.player1Id;
+      next.player2Id = prev.player2Id;
+      state.knockout.final = next;
+      saveState(true);
+      renderSetupSection();
+      renderFinalsSection();
+      showToast(`Final configurada al mejor de ${bestOf}.`, 'info');
+    }
+
+    // =========================================================================
+    // SORTEO DE GRUPOS Y BOMBOS
+    // =========================================================================
+    function applyNewGroups(groupA, groupB, toastMsg) {
+      state.groups.A = groupA;
+      state.groups.B = groupB;
+      state.groupMatches = generateGroupMatches(state.groups);
+      syncKnockoutPlayersFromStandings();
+      saveState(true);
+      renderAll();
+      showToast(toastMsg, 'success');
+    }
+
+    function drawRandomGroups() {
+      const ids = shuffleArray(state.players.map((p) => p.id));
+      applyNewGroups(ids.slice(0, 3), ids.slice(3, 6), 'Grupos A y B sorteados aleatoriamente.');
+    }
+
+    function drawFromPotsRandomly() {
+      const groupA = [];
+      const groupB = [];
+      ['pot1', 'pot2', 'pot3'].forEach((k) => {
+        const pair = shuffleArray(state.pots[k]);
+        groupA.push(pair[0]);
+        groupB.push(pair[1]);
+      });
+      applyNewGroups(groupA, groupB, 'Bombos repartidos aleatoriamente en Grupo A y Grupo B.');
+    }
+
+    function applyPotsManualOrder() {
+      const groupA = [];
+      const groupB = [];
+      ['pot1', 'pot2', 'pot3'].forEach((k) => {
+        groupA.push(state.pots[k][0]);
+        groupB.push(state.pots[k][1]);
+      });
+      applyNewGroups(groupA, groupB, 'Orden manual aplicado (1.º al Grupo A, 2.º al Grupo B).');
+    }
+
+    function assignPlayerToPot(playerId, targetPotKey) {
+      const currentPotKey = ['pot1', 'pot2', 'pot3'].find((k) => state.pots[k].includes(playerId));
+      if (!currentPotKey || currentPotKey === targetPotKey) return;
+
+      const swapOut = state.pots[targetPotKey][1];
+      state.pots[targetPotKey] = [state.pots[targetPotKey][0], playerId];
+      state.pots[currentPotKey] = state.pots[currentPotKey].filter((id) => id !== playerId);
+      if (swapOut) state.pots[currentPotKey].push(swapOut);
+
+      saveState(true);
+      renderPotsPanel();
+    }
+
+    function swapPlayersInsidePot(potKey) {
+      const pair = state.pots[potKey];
+      if (pair && pair.length === 2) {
+        state.pots[potKey] = [pair[1], pair[0]];
+        saveState(true);
+        renderPotsPanel();
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO GENERAL Y PESTAÑAS
+    // =========================================================================
+    function renderAll() {
+      renderTabsAndBadges();
+      renderSetupSection();
+      renderGroupsSection();
+      renderFinalsSection();
+    }
+
+    function renderTabsAndBadges() {
+      document.getElementById('header-format-badge').textContent = state.matchFormat;
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = active
+          ? 'tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition cursor-pointer bg-lime-400 text-slate-950 shadow'
+          : 'tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition cursor-pointer text-slate-300 hover:bg-slate-800/80';
+      });
+
+      document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = active
+          ? 'mobile-tab-btn relative flex flex-col items-center justify-center min-h-[52px] rounded-xl text-[11px] font-bold transition cursor-pointer bg-lime-400 text-slate-950 shadow'
+          : 'mobile-tab-btn relative flex flex-col items-center justify-center min-h-[52px] rounded-xl text-[11px] font-bold transition cursor-pointer text-slate-300 hover:bg-slate-800/80';
+      });
+
+      document.getElementById('section-setup').classList.toggle('hidden', state.activeTab !== 'setup');
+      document.getElementById('section-groups').classList.toggle('hidden', state.activeTab !== 'groups');
+      document.getElementById('section-finals').classList.toggle('hidden', state.activeTab !== 'finals');
+
+      updateProgressBadges();
+    }
+
+    function updateProgressBadges() {
+      const done = state.groupMatches.filter((m) => Boolean(m.winnerId)).length;
+      const b1 = document.getElementById('badge-groups-progress');
+      const b2 = document.getElementById('mobile-badge-groups-progress');
+      if (b1) b1.textContent = `${done}/12`;
+      if (b2) b2.textContent = `${done}/12`;
+
+      const champ = getSeriesWinner(state.knockout.final);
+      const s1 = document.getElementById('badge-champion-star');
+      const s2 = document.getElementById('mobile-badge-champion-star');
+      if (s1) s1.classList.toggle('hidden', !champ);
+      if (s2) s2.classList.toggle('hidden', !champ);
+    }
+
+    // =========================================================================
+    // RENDERIZADO SECCIÓN 1: CONFIGURACIÓN
+    // =========================================================================
+    function renderSetupSection() {
+      const grid = document.getElementById('players-inputs-grid');
+      grid.innerHTML = state.players
+        .map(
+          (p, i) => `
+          <div class="flex items-center gap-2.5 bg-slate-900/80 border border-slate-700/80 rounded-xl px-3 min-h-[48px] focus-within:ring-2 focus-within:ring-lime-400">
+            <span class="w-7 h-7 rounded-lg bg-lime-400/15 text-lime-300 text-xs font-extrabold flex items-center justify-center shrink-0">${i + 1}</span>
+            <input type="text" data-player-id="${p.id}" value="${escapeHtml(p.name)}" maxlength="24" class="player-name-input w-full bg-transparent text-base sm:text-sm font-semibold text-white outline-none" placeholder="Jugador ${i + 1}" />
+          </div>
+        `
+        )
+        .join('');
+
+      grid.querySelectorAll('.player-name-input').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const obj = state.players.find((p) => p.id === e.target.dataset.playerId);
+          if (obj) {
+            obj.name = e.target.value;
+            saveState(true);
+            renderGroupsPreview();
+            if (state.groupCreationMode === 'pots') renderPotsPanel();
+          }
+        });
+      });
+
+      document.getElementById('match-format-select').value = state.matchFormat;
+      document.getElementById('points-win-input').value = state.pointsWin;
+      document.getElementById('points-loss-input').value = state.pointsLoss;
+
+      const bo3Setup = document.getElementById('setup-final-bo3-btn');
+      const bo5Setup = document.getElementById('setup-final-bo5-btn');
+      bo3Setup.className = state.finalBestOf === 3
+        ? 'min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold border transition cursor-pointer bg-lime-400 text-slate-950 border-lime-300'
+        : 'min-h-[44px] rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800';
+      bo5Setup.className = state.finalBestOf === 5
+        ? 'min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold border transition cursor-pointer bg-lime-400 text-slate-950 border-lime-300'
+        : 'min-h-[44px] rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800';
+
+      const isRandom = state.groupCreationMode === 'random';
+      document.getElementById('mode-random-btn').className = isRandom
+        ? 'px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-lime-400 text-slate-950'
+        : 'px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:bg-slate-800';
+      document.getElementById('mode-pots-btn').className = !isRandom
+        ? 'px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-lime-400 text-slate-950'
+        : 'px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:bg-slate-800';
+
+      document.getElementById('random-mode-panel').classList.toggle('hidden', !isRandom);
+      document.getElementById('pots-mode-panel').classList.toggle('hidden', isRandom);
+
+      if (!isRandom) renderPotsPanel();
+      renderGroupsPreview();
+    }
+
+    function renderPotsPanel() {
+      const container = document.getElementById('pots-grid');
+      const configs = [
+        { key: 'pot1', label: 'Bombo 1', badge: 'bg-amber-400/20 text-amber-300 border-amber-400/30' },
+        { key: 'pot2', label: 'Bombo 2', badge: 'bg-sky-400/20 text-sky-300 border-sky-400/30' },
+        { key: 'pot3', label: 'Bombo 3', badge: 'bg-lime-400/20 text-lime-300 border-lime-400/30' },
+      ];
+
+      container.innerHTML = configs
+        .map(
+          (cfg) => `
+          <div class="rounded-2xl border border-slate-700/80 bg-slate-900/70 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold border ${cfg.badge}">${cfg.label}</span>
+              <button type="button" data-swap-pot="${cfg.key}" class="swap-pot-btn text-xs font-semibold text-slate-300 hover:text-lime-300 underline cursor-pointer">
+                Intercambiar
+              </button>
+            </div>
+            <div class="space-y-2">
+              ${state.pots[cfg.key]
+                .map(
+                  (pid, idx) => `
+                  <div class="flex items-center justify-between gap-2 bg-slate-950/70 rounded-xl p-2 border border-slate-800">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 shrink-0">${idx === 0 ? 'Gr. A' : 'Gr. B'}</span>
+                      <span class="text-sm font-bold text-white truncate">${escapeHtml(getPlayerName(pid))}</span>
+                    </div>
+                    <select data-pot-player="${pid}" class="pot-assign-select text-xs font-semibold rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-200 outline-none">
+                      <option value="pot1" ${cfg.key === 'pot1' ? 'selected' : ''}>Bombo 1</option>
+                      <option value="pot2" ${cfg.key === 'pot2' ? 'selected' : ''}>Bombo 2</option>
+                      <option value="pot3" ${cfg.key === 'pot3' ? 'selected' : ''}>Bombo 3</option>
+                    </select>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      container.querySelectorAll('.swap-pot-btn').forEach((btn) => {
+        btn.addEventListener('click', () => swapPlayersInsidePot(btn.dataset.swapPot));
+      });
+      container.querySelectorAll('.pot-assign-select').forEach((sel) => {
+        sel.addEventListener('change', (e) => assignPlayerToPot(e.target.dataset.potPlayer, e.target.value));
+      });
+    }
+
+    function renderGroupsPreview() {
+      const area = document.getElementById('groups-preview-area');
+      const cards = [
+        { key: 'A', label: 'Grupo A', pill: 'bg-sky-400 text-slate-950', box: 'border-sky-400/25 bg-sky-400/5' },
+        { key: 'B', label: 'Grupo B', pill: 'bg-lime-400 text-slate-950', box: 'border-lime-400/25 bg-lime-400/5' },
+      ];
+      area.innerHTML = cards
+        .map(
+          (g) => `
+          <div class="rounded-2xl border ${g.box} p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-xl text-xs font-black uppercase ${g.pill}">${g.label}</span>
+              <span class="text-xs font-semibold text-slate-400">6 partidos</span>
+            </div>
+            <ul class="space-y-1.5">
+              ${state.groups[g.key]
+                .map(
+                  (pid, i) => `
+                  <li class="bg-slate-900/80 border border-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-white">
+                    ${i + 1}. ${escapeHtml(getPlayerName(pid))}
+                  </li>
+                `
+                )
+                .join('')}
+            </ul>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // RENDERIZADO SECCIÓN 2: FASE DE GRUPOS (TAB FLUIDO SIN PERDER FOCO)
+    // =========================================================================
+    function buildStandingsTableHtml(groupKey) {
+      const rows = computeGroupStandings(groupKey);
+      return `
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-800/80 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-300 border-b border-slate-700">
+                <th class="py-2 px-2">#</th>
+                <th class="py-2 px-2">Jugador</th>
+                <th class="py-2 px-1.5 text-center">PJ</th>
+                <th class="py-2 px-1.5 text-center">V</th>
+                <th class="hidden sm:table-cell py-2 px-2 text-center">D</th>
+                <th class="py-2 px-1.5 text-center">Dif</th>
+                <th class="hidden sm:table-cell py-2 px-2 text-center">JF</th>
+                <th class="py-2 px-2.5 text-right">Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows
+                .map((r, idx) => {
+                  const pos = idx + 1;
+                  const eliminated = pos === 3;
+                  const badge = eliminated
+                    ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">Eliminado</span>'
+                    : '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-lime-400/20 text-lime-300 border border-lime-400/30">Semis</span>';
+                  return `
+                    <tr class="border-b border-slate-800/70 last:border-b-0 ${eliminated ? 'bg-rose-950/25' : ''}">
+                      <td class="py-2.5 px-2 text-xs font-extrabold text-slate-300">${pos}</td>
+                      <td class="py-2.5 px-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="text-xs sm:text-sm font-bold truncate max-w-[115px] sm:max-w-none ${eliminated ? 'line-through text-slate-500' : 'text-white'}">${escapeHtml(getPlayerName(r.playerId))}</span>
+                          ${badge}
+                        </div>
+                      </td>
+                      <td class="py-2.5 px-1.5 text-center text-xs font-semibold text-slate-300">${r.played}</td>
+                      <td class="py-2.5 px-1.5 text-center text-xs font-bold text-lime-400">${r.wins}</td>
+                      <td class="hidden sm:table-cell py-2.5 px-2 text-center text-xs font-semibold text-rose-400">${r.losses}</td>
+                      <td class="py-2.5 px-1.5 text-center text-xs font-bold ${r.gameDiff >= 0 ? 'text-sky-300' : 'text-rose-400'}">${r.gameDiff > 0 ? `+${r.gameDiff}` : r.gameDiff}</td>
+                      <td class="hidden sm:table-cell py-2.5 px-2 text-center text-xs font-semibold text-slate-300">${r.gamesFor}</td>
+                      <td class="py-2.5 px-2.5 text-right text-sm font-black text-lime-300">${r.points}</td>
+                    </tr>
+                  `;
+                })
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function updateGroupMatchCardDOM(match) {
+      const card = document.getElementById(`gcard-${match.id}`);
+      if (!card) return;
+      const { winnerId, isTie } = computeAutoWinner(match.gamesA, match.gamesB, match.playerA, match.playerB);
+
+      const status = card.querySelector('.g-status');
+      if (status) {
+        if (isTie) {
+          status.className = 'g-status px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30';
+          status.textContent = 'Empate no válido';
+        } else if (winnerId) {
+          status.className = 'g-status px-2 py-0.5 rounded-full text-[10px] font-bold bg-lime-400/20 text-lime-300 border border-lime-400/30';
+          status.textContent = `Gana ${getPlayerName(winnerId)}`;
+        } else {
+          status.className = 'g-status px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700';
+          status.textContent = 'Pendiente';
+        }
+      }
+
+      card.querySelectorAll('.g-name-a').forEach((el) => {
+        el.className = `g-name-a text-xs sm:text-sm font-bold truncate px-2.5 py-2 rounded-lg border transition ${
+          winnerId === match.playerA
+            ? 'bg-lime-400/15 text-lime-300 border-lime-400/50'
+            : winnerId === match.playerB
+            ? 'bg-slate-900/40 text-slate-500 border-slate-800'
+            : 'bg-slate-900/80 text-white border-slate-800'
+        }`;
+      });
+      card.querySelectorAll('.g-name-b').forEach((el) => {
+        el.className = `g-name-b text-xs sm:text-sm font-bold truncate px-2.5 py-2 rounded-lg border transition text-right ${
+          winnerId === match.playerB
+            ? 'bg-lime-400/15 text-lime-300 border-lime-400/50'
+            : winnerId === match.playerA
+            ? 'bg-slate-900/40 text-slate-500 border-slate-800'
+            : 'bg-slate-900/80 text-white border-slate-800'
+        }`;
+      });
+    }
+
+    function renderSingleGroupColumn(groupKey, container) {
+      const matches = state.groupMatches.filter((m) => m.group === groupKey);
+      const pill = groupKey === 'A' ? 'bg-sky-400 text-slate-950' : 'bg-lime-400 text-slate-950';
+      const unit = getScoreUnitLabel();
+
+      const matchesHtml = matches
+        .map((m) => {
+          const isReves = m.diagonal === DIAGONALS.REVES;
+          const diagClass = isReves
+            ? 'bg-sky-400/15 text-sky-300 border-sky-400/30'
+            : 'bg-lime-400/15 text-lime-300 border-lime-400/30';
+          const { winnerId, isTie } = computeAutoWinner(m.gamesA, m.gamesB, m.playerA, m.playerB);
+          const statusClass = isTie
+            ? 'bg-amber-400/20 text-amber-300 border-amber-400/30'
+            : winnerId
+            ? 'bg-lime-400/20 text-lime-300 border-lime-400/30'
+            : 'bg-slate-800 text-slate-400 border-slate-700';
+          const statusText = isTie
+            ? 'Empate no válido'
+            : winnerId
+            ? `Gana ${getPlayerName(winnerId)}`
+            : 'Pendiente';
+
+          return `
+            <div id="gcard-${m.id}" class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold border ${diagClass}">${escapeHtml(m.diagonal)}</span>
+                <span class="g-status px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusClass}">${escapeHtml(statusText)}</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                <div class="grid grid-cols-2 gap-2 sm:hidden">
+                  <div class="g-name-a text-xs font-bold truncate px-2.5 py-2 rounded-lg border ${winnerId === m.playerA ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerB ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
+                    ${escapeHtml(getPlayerName(m.playerA))}
+                  </div>
+                  <div class="g-name-b text-xs font-bold truncate px-2.5 py-2 rounded-lg border text-right ${winnerId === m.playerB ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerA ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
+                    ${escapeHtml(getPlayerName(m.playerB))}
+                  </div>
+                </div>
+
+                <div class="hidden sm:block sm:col-span-4 g-name-a text-sm font-bold truncate px-2.5 py-2 rounded-lg border ${winnerId === m.playerA ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerB ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
+                  ${escapeHtml(getPlayerName(m.playerA))}
+                </div>
+
+                <div class="sm:col-span-4 flex items-center justify-center gap-2.5">
+                  <input
+                    type="number"
+                    min="0"
+                    max="99"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    value="${escapeHtml(m.gamesA)}"
+                    data-match-id="${m.id}"
+                    data-group="${groupKey}"
+                    data-side="A"
+                    placeholder="${escapeHtml(unit)}"
+                    class="group-score-input w-20 sm:w-16 min-h-[46px] text-center rounded-xl border border-slate-700 bg-slate-900 text-base font-black text-white outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/30 placeholder:text-[11px] placeholder:text-slate-600"
+                  />
+                  <span class="font-black text-slate-500">-</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="99"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    value="${escapeHtml(m.gamesB)}"
+                    data-match-id="${m.id}"
+                    data-group="${groupKey}"
+                    data-side="B"
+                    placeholder="${escapeHtml(unit)}"
+                    class="group-score-input w-20 sm:w-16 min-h-[46px] text-center rounded-xl border border-slate-700 bg-slate-900 text-base font-black text-white outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/30 placeholder:text-[11px] placeholder:text-slate-600"
+                  />
+                </div>
+
+                <div class="hidden sm:block sm:col-span-4 g-name-b text-sm font-bold truncate px-2.5 py-2 rounded-lg border text-right ${winnerId === m.playerB ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === m.playerA ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
+                  ${escapeHtml(getPlayerName(m.playerB))}
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-xl text-xs font-black uppercase ${pill}">Grupo ${groupKey}</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">Clasificación</h3>
+          </div>
+          <span class="text-[11px] font-semibold text-slate-400">Pts · Dto · Dif · JF</span>
+        </div>
+        <div id="standings-box-${groupKey}">
+          ${buildStandingsTableHtml(groupKey)}
+        </div>
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Partidos del Grupo ${groupKey} (6)</h4>
+          <div class="space-y-2.5">${matchesHtml}</div>
+        </div>
+      `;
+
+      // Actualización selectiva: NUNCA reconstruye los <input> para mantener foco y Tab
+      container.querySelectorAll('.group-score-input').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const match = state.groupMatches.find((item) => item.id === e.target.dataset.matchId);
+          if (!match) return;
+          const raw = e.target.value.trim();
+          const val = raw === '' ? '' : Math.max(0, parseInt(raw, 10) || 0);
+          if (e.target.dataset.side === 'A') match.gamesA = val;
+          else match.gamesB = val;
+
+          const res = computeAutoWinner(match.gamesA, match.gamesB, match.playerA, match.playerB);
+          match.winnerId = res.winnerId;
+
+          updateGroupMatchCardDOM(match);
+          const box = document.getElementById(`standings-box-${e.target.dataset.group}`);
+          if (box) box.innerHTML = buildStandingsTableHtml(e.target.dataset.group);
+          syncKnockoutPlayersFromStandings();
+          updateProgressBadges();
+          saveState(true);
+        });
+      });
+    }
+
+    function renderGroupsSection() {
+      document.getElementById('rule-pts-win').textContent = state.pointsWin;
+      document.getElementById('rule-pts-loss').textContent = state.pointsLoss;
+      renderSingleGroupColumn('A', document.getElementById('group-a-container'));
+      renderSingleGroupColumn('B', document.getElementById('group-b-container'));
+    }
+
+    // =========================================================================
+    // RENDERIZADO SECCIÓN 3: FASE FINAL + RPS
+    // =========================================================================
+    function renderFinalsSection() {
+      const b3 = document.getElementById('final-best-of-3-btn');
+      const b5 = document.getElementById('final-best-of-5-btn');
+      b3.className = state.finalBestOf === 3
+        ? 'px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-extrabold border transition cursor-pointer bg-lime-400 text-slate-950 border-lime-300'
+        : 'px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700';
+      b5.className = state.finalBestOf === 5
+        ? 'px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-extrabold border transition cursor-pointer bg-lime-400 text-slate-950 border-lime-300'
+        : 'px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700';
+
+      renderSeriesCard('semi1', document.getElementById('semi-1-card'), false);
+      renderSeriesCard('semi2', document.getElementById('semi-2-card'), false);
+      renderSeriesCard('final', document.getElementById('final-card'), true);
+
+      updateChampionBanner();
+      renderRpsModule();
+    }
+
+    function updateChampionBanner() {
+      const champId = getSeriesWinner(state.knockout.final);
+      const banner = document.getElementById('champion-banner');
+      if (champId) {
+        const { wins1, wins2 } = getSeriesScore(state.knockout.final);
+        banner.classList.remove('hidden');
+        document.getElementById('champion-name-display').textContent = `¡${getPlayerName(champId)}!`;
+        document.getElementById('champion-subtitle-display').textContent = `Campeón de la Final (${wins1} - ${wins2}) · ${state.matchFormat}`;
+      } else {
+        banner.classList.add('hidden');
+      }
+      updateProgressBadges();
+    }
+
+    function renderSeriesCard(seriesKey, container, isFinal) {
+      const series = state.knockout[seriesKey];
+      const { wins1, wins2 } = getSeriesScore(series);
+      const seriesWinner = getSeriesWinner(series);
+      const p1Name = getPlayerName(series.player1Id);
+      const p2Name = getPlayerName(series.player2Id);
+      const ready = Boolean(series.player1Id && series.player2Id);
+      const unit = getScoreUnitLabel();
+      const isDecisive = ready && !seriesWinner && wins1 === wins2 && wins1 === series.winsNeeded - 1;
+
+      const miniHtml = series.miniMatches
+        .map((mm, idx) => {
+          const isLast = idx === series.miniMatches.length - 1;
+          const diag = mm.chosenDiagonal || mm.defaultDiagonal;
+          const isReves = diag === DIAGONALS.REVES;
+          const { winnerId, isTie } = computeAutoWinner(mm.gamesA, mm.gamesB, series.player1Id, series.player2Id);
+
+          const serverNote = mm.firstServerId
+            ? `Saca 1.º: ${getPlayerName(mm.firstServerId)}`
+            : isLast && series.rps.choiceType === 'server' && series.rps.winnerId
+            ? `Elige saque: ${getPlayerName(series.rps.winnerId)}`
+            : '';
+
+          return `
+            <div id="mini-${seriesKey}-${idx}" class="rounded-xl border ${isLast && isDecisive ? 'border-amber-400/70 bg-amber-400/10' : 'border-slate-800 bg-slate-950/70'} p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-extrabold text-white">Partido ${idx + 1}</span>
+                  <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold border ${isReves ? 'bg-sky-400/15 text-sky-300 border-sky-400/30' : 'bg-lime-400/15 text-lime-300 border-lime-400/30'}">${escapeHtml(diag)}</span>
+                  <span class="m-status px-2 py-0.5 rounded-full text-[10px] font-bold border ${isTie ? 'bg-amber-400/20 text-amber-300 border-amber-400/30' : winnerId ? 'bg-lime-400/20 text-lime-300 border-lime-400/30' : 'bg-slate-800 text-slate-400 border-slate-700'}">
+                    ${isTie ? 'Empate no válido' : winnerId ? `Gana ${escapeHtml(getPlayerName(winnerId))}` : 'Pendiente'}
+                  </span>
+                  ${serverNote ? `<span class="text-[10px] font-semibold text-sky-300">${escapeHtml(serverNote)}</span>` : ''}
+                </div>
+                ${isLast && ready ? `<button type="button" data-select-rps="${seriesKey}" class="select-rps-btn text-[11px] font-bold text-amber-300 hover:underline cursor-pointer">Sorteo RPS →</button>` : ''}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                <div class="m-p1 sm:col-span-4 text-xs font-bold truncate px-2.5 py-2 rounded-lg border ${winnerId === series.player1Id ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === series.player2Id ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
+                  ${escapeHtml(p1Name)}
+                </div>
+                <div class="sm:col-span-4 flex items-center justify-center gap-2.5">
+                  <input
+                    type="number"
+                    min="0"
+                    max="99"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    value="${escapeHtml(mm.gamesA)}"
+                    data-series-key="${seriesKey}"
+                    data-mini-idx="${idx}"
+                    data-side="A"
+                    placeholder="${escapeHtml(unit)}"
+                    ${!ready ? 'disabled' : ''}
+                    class="mini-score-input w-20 sm:w-16 min-h-[46px] text-center rounded-xl border border-slate-700 bg-slate-900 text-base font-black text-white outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/30 disabled:opacity-40 placeholder:text-[11px] placeholder:text-slate-600"
+                  />
+                  <span class="font-black text-slate-500">-</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="99"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    value="${escapeHtml(mm.gamesB)}"
+                    data-series-key="${seriesKey}"
+                    data-mini-idx="${idx}"
+                    data-side="B"
+                    placeholder="${escapeHtml(unit)}"
+                    ${!ready ? 'disabled' : ''}
+                    class="mini-score-input w-20 sm:w-16 min-h-[46px] text-center rounded-xl border border-slate-700 bg-slate-900 text-base font-black text-white outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/30 disabled:opacity-40 placeholder:text-[11px] placeholder:text-slate-600"
+                  />
+                </div>
+                <div class="m-p2 sm:col-span-4 text-xs font-bold truncate px-2.5 py-2 rounded-lg border text-right ${winnerId === series.player2Id ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : winnerId === series.player1Id ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}">
+                  ${escapeHtml(p2Name)}
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-black uppercase tracking-wider ${isFinal ? 'text-lime-300' : 'text-sky-300'}">
+              Al mejor de ${series.bestOf} · Gana con ${series.winsNeeded}
+            </span>
+            <h3 class="${isFinal ? 'text-lg sm:text-xl' : 'text-base'} font-extrabold text-white">${escapeHtml(series.title)}</h3>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-950 border border-slate-700 text-lime-300 px-3.5 py-1.5 rounded-xl text-sm font-black">
+            <span class="s-w1">${wins1}</span>
+            <span class="text-slate-500">-</span>
+            <span class="s-w2">${wins2}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-xl p-2.5 border ${seriesWinner && seriesWinner === series.player1Id ? 'bg-lime-400/15 border-lime-400/60' : 'bg-slate-950/60 border-slate-800'}">
+            <p class="text-[10px] font-bold text-slate-400 uppercase">Jugador 1</p>
+            <p class="text-sm font-extrabold text-white truncate">${escapeHtml(p1Name)}</p>
+          </div>
+          <div class="rounded-xl p-2.5 border ${seriesWinner && seriesWinner === series.player2Id ? 'bg-lime-400/15 border-lime-400/60' : 'bg-slate-950/60 border-slate-800'}">
+            <p class="text-[10px] font-bold text-slate-400 uppercase">Jugador 2</p>
+            <p class="text-sm font-extrabold text-white truncate">${escapeHtml(p2Name)}</p>
+          </div>
+        </div>
+
+        ${isDecisive ? `
+          <div class="rounded-xl bg-amber-400/15 border border-amber-400/40 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-200">¡Empate ${wins1}-${wins2}! Usa Piedra, Papel o Tijera para el decisivo.</span>
+            <button type="button" data-select-rps="${seriesKey}" class="select-rps-btn px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">Abrir RPS</button>
+          </div>
+        ` : ''}
+
+        <div class="space-y-2.5">${miniHtml}</div>
+      `;
+
+      // Actualización selectiva: mantiene foco y navegación fluida con Tab
+      container.querySelectorAll('.mini-score-input').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const sKey = e.target.dataset.seriesKey;
+          const idx = parseInt(e.target.dataset.miniIdx, 10);
+          const sObj = state.knockout[sKey];
+          const mm = sObj?.miniMatches[idx];
+          if (!mm) return;
+
+          const raw = e.target.value.trim();
+          const val = raw === '' ? '' : Math.max(0, parseInt(raw, 10) || 0);
+          if (e.target.dataset.side === 'A') mm.gamesA = val;
+          else mm.gamesB = val;
+
+          const res = computeAutoWinner(mm.gamesA, mm.gamesB, sObj.player1Id, sObj.player2Id);
+          mm.winnerId = res.winnerId;
+
+          const card = document.getElementById(`mini-${sKey}-${idx}`);
+          if (card) {
+            const st = card.querySelector('.m-status');
+            if (st) {
+              st.className = `m-status px-2 py-0.5 rounded-full text-[10px] font-bold border ${res.isTie ? 'bg-amber-400/20 text-amber-300 border-amber-400/30' : res.winnerId ? 'bg-lime-400/20 text-lime-300 border-lime-400/30' : 'bg-slate-800 text-slate-400 border-slate-700'}`;
+              st.textContent = res.isTie ? 'Empate no válido' : res.winnerId ? `Gana ${getPlayerName(res.winnerId)}` : 'Pendiente';
+            }
+            const p1 = card.querySelector('.m-p1');
+            const p2 = card.querySelector('.m-p2');
+            if (p1) p1.className = `m-p1 sm:col-span-4 text-xs font-bold truncate px-2.5 py-2 rounded-lg border ${res.winnerId === sObj.player1Id ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : res.winnerId === sObj.player2Id ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}`;
+            if (p2) p2.className = `m-p2 sm:col-span-4 text-xs font-bold truncate px-2.5 py-2 rounded-lg border text-right ${res.winnerId === sObj.player2Id ? 'bg-lime-400/15 text-lime-300 border-lime-400/50' : res.winnerId === sObj.player1Id ? 'bg-slate-900/40 text-slate-500 border-slate-800' : 'bg-slate-900/80 text-white border-slate-800'}`;
+          }
+
+          const sc = getSeriesScore(sObj);
+          const sw1 = container.querySelector('.s-w1');
+          const sw2 = container.querySelector('.s-w2');
+          if (sw1) sw1.textContent = sc.wins1;
+          if (sw2) sw2.textContent = sc.wins2;
+
+          if (sKey !== 'final') {
+            const oldF1 = state.knockout.final.player1Id;
+            const oldF2 = state.knockout.final.player2Id;
+            syncKnockoutPlayersFromStandings();
+            if (oldF1 !== state.knockout.final.player1Id || oldF2 !== state.knockout.final.player2Id) {
+              renderSeriesCard('final', document.getElementById('final-card'), true);
+            }
+          }
+
+          updateChampionBanner();
+          saveState(true);
+        });
+      });
+
+      container.querySelectorAll('.select-rps-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedRpsSeries = btn.dataset.selectRps;
+          renderRpsModule();
+          document.getElementById('rps-module').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+    }
+
+    function playRpsRound(seriesKey, p1Move) {
+      const series = state.knockout[seriesKey];
+      if (!series?.player1Id || !series?.player2Id) return;
+      const moves = ['piedra', 'papel', 'tijera'];
+      let p2Move = moves[Math.floor(Math.random() * moves.length)];
+      if (p2Move === p1Move) p2Move = moves[(moves.indexOf(p1Move) + 1) % 3];
+      const beats = { piedra: 'tijera', papel: 'piedra', tijera: 'papel' };
+      const winnerId = beats[p1Move] === p2Move ? series.player1Id : series.player2Id;
+
+      series.rps = {
+        winnerId,
+        choiceType: null,
+        diagonalChoice: null,
+        serverChoiceId: null,
+        lastRoll: { p1Move, p2Move, winnerName: getPlayerName(winnerId) },
+      };
+      saveState(true);
+      renderRpsModule();
+      showToast(`¡${getPlayerName(winnerId)} gana el sorteo!`, 'success');
+    }
+
+    function applyRpsDecision(series) {
+      const decisive = series.miniMatches[series.miniMatches.length - 1];
+      if (!decisive) return;
+      if (series.rps.choiceType === 'diagonal' && series.rps.diagonalChoice) {
+        decisive.chosenDiagonal = series.rps.diagonalChoice;
+        decisive.firstServerId = null;
+      } else if (series.rps.choiceType === 'server' && series.rps.serverChoiceId) {
+        decisive.firstServerId = series.rps.serverChoiceId;
+        decisive.chosenDiagonal = null;
+      }
+    }
+
+    function renderRpsModule() {
+      const box = document.getElementById('rps-content');
+      const key = state.selectedRpsSeries || 'semi1';
+      const series = state.knockout[key];
+
+      const tabs = `
+        <div class="flex flex-wrap items-center gap-2">
+          ${[
+            { k: 'semi1', l: 'Semifinal 1' },
+            { k: 'semi2', l: 'Semifinal 2' },
+            { k: 'final', l: 'Gran Final' },
+          ]
+            .map(
+              (t) => `<button type="button" data-rps-tab="${t.k}" class="rps-tab-btn px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${key === t.k ? 'bg-lime-400 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${t.l}</button>`
+            )
+            .join('')}
+        </div>
+      `;
+
+      if (!series?.player1Id || !series?.player2Id) {
+        box.innerHTML = `${tabs}<div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 text-xs text-slate-400">Completa los cruces previos para activar el sorteo de este partido.</div>`;
+        box.querySelectorAll('.rps-tab-btn').forEach((b) => b.addEventListener('click', () => { state.selectedRpsSeries = b.dataset.rpsTab; renderRpsModule(); }));
+        return;
+      }
+
+      const p1 = getPlayerName(series.player1Id);
+      const p2 = getPlayerName(series.player2Id);
+      const rps = series.rps;
+      const wName = rps.winnerId ? getPlayerName(rps.winnerId) : null;
+
+      box.innerHTML = `
+        ${tabs}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-4 space-y-3">
+            <p class="text-xs font-extrabold uppercase text-slate-300">1. Tirada (${escapeHtml(p1)} vs ${escapeHtml(p2)})</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-move="piedra" class="rps-move-btn py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-white font-bold text-xs cursor-pointer">🪨 Piedra</button>
+              <button type="button" data-move="papel" class="rps-move-btn py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-white font-bold text-xs cursor-pointer">📄 Papel</button>
+              <button type="button" data-move="tijera" class="rps-move-btn py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-white font-bold text-xs cursor-pointer">✂️ Tijera</button>
+            </div>
+            ${rps.lastRoll ? `
+              <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs space-y-1">
+                <p class="text-slate-300">${escapeHtml(p1)}: <strong class="text-sky-300 uppercase">${escapeHtml(rps.lastRoll.p1Move)}</strong> · ${escapeHtml(p2)}: <strong class="text-lime-300 uppercase">${escapeHtml(rps.lastRoll.p2Move)}</strong></p>
+                <p class="font-extrabold text-lime-400">Gana sorteo: ${escapeHtml(rps.lastRoll.winnerName)}</p>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="rounded-2xl bg-sky-400/10 border border-sky-400/25 p-4 space-y-3">
+            <p class="text-xs font-extrabold uppercase text-sky-300">2. Decisión de ${wName ? escapeHtml(wName) : 'el ganador'}</p>
+            ${!rps.winnerId ? `<p class="text-xs text-slate-300">Lanza piedra, papel o tijera para desbloquear la elección.</p>` : `
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-ctype="diagonal" class="rps-ctype-btn min-h-[42px] px-2 rounded-xl text-xs font-bold border cursor-pointer ${rps.choiceType === 'diagonal' ? 'bg-sky-400 text-slate-950 border-sky-300' : 'bg-slate-900 text-white border-slate-700'}">Elegir Diagonal</button>
+                <button type="button" data-ctype="server" class="rps-ctype-btn min-h-[42px] px-2 rounded-xl text-xs font-bold border cursor-pointer ${rps.choiceType === 'server' ? 'bg-sky-400 text-slate-950 border-sky-300' : 'bg-slate-900 text-white border-slate-700'}">Elegir Saque 1.º</button>
+              </div>
+              ${rps.choiceType === 'diagonal' ? `
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-diag="${DIAGONALS.REVES}" class="rps-diag-btn min-h-[40px] rounded-xl text-xs font-bold border cursor-pointer ${rps.diagonalChoice === DIAGONALS.REVES ? 'bg-sky-400 text-slate-950 border-sky-300' : 'bg-slate-900 text-slate-200 border-slate-700'}">Revés</button>
+                  <button type="button" data-diag="${DIAGONALS.DRIVE}" class="rps-diag-btn min-h-[40px] rounded-xl text-xs font-bold border cursor-pointer ${rps.diagonalChoice === DIAGONALS.DRIVE ? 'bg-lime-400 text-slate-950 border-lime-300' : 'bg-slate-900 text-slate-200 border-slate-700'}">Drive</button>
+                </div>
+              ` : ''}
+              ${rps.choiceType === 'server' ? `
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-srv="${series.player1Id}" class="rps-srv-btn min-h-[40px] px-2 rounded-xl text-xs font-bold border truncate cursor-pointer ${rps.serverChoiceId === series.player1Id ? 'bg-lime-400 text-slate-950 border-lime-300' : 'bg-slate-900 text-slate-200 border-slate-700'}">Saca ${escapeHtml(p1)}</button>
+                  <button type="button" data-srv="${series.player2Id}" class="rps-srv-btn min-h-[40px] px-2 rounded-xl text-xs font-bold border truncate cursor-pointer ${rps.serverChoiceId === series.player2Id ? 'bg-lime-400 text-slate-950 border-lime-300' : 'bg-slate-900 text-slate-200 border-slate-700'}">Saca ${escapeHtml(p2)}</button>
+                </div>
+              ` : ''}
+            `}
+          </div>
+        </div>
+      `;
+
+      box.querySelectorAll('.rps-tab-btn').forEach((b) => b.addEventListener('click', () => { state.selectedRpsSeries = b.dataset.rpsTab; renderRpsModule(); }));
+      box.querySelectorAll('.rps-move-btn').forEach((b) => b.addEventListener('click', () => playRpsRound(key, b.dataset.move)));
+      box.querySelectorAll('.rps-ctype-btn').forEach((b) => b.addEventListener('click', () => {
+        series.rps.choiceType = b.dataset.ctype;
+        if (b.dataset.ctype === 'diagonal') series.rps.diagonalChoice = series.rps.diagonalChoice || DIAGONALS.REVES;
+        else series.rps.serverChoiceId = series.rps.serverChoiceId || series.rps.winnerId;
+        applyRpsDecision(series);
+        saveState(true);
+        renderFinalsSection();
+      }));
+      box.querySelectorAll('.rps-diag-btn').forEach((b) => b.addEventListener('click', () => {
+        series.rps.diagonalChoice = b.dataset.diag;
+        applyRpsDecision(series);
+        saveState(true);
+        renderFinalsSection();
+      }));
+      box.querySelectorAll('.rps-srv-btn').forEach((b) => b.addEventListener('click', () => {
+        series.rps.serverChoiceId = b.dataset.srv;
+        applyRpsDecision(series);
+        saveState(true);
+        renderFinalsSection();
+      }));
+    }
+
+    // =========================================================================
+    // EVENTOS GLOBALES E INICIALIZACIÓN
+    // =========================================================================
+    function bindGlobalEvents() {
+      document.querySelectorAll('.tab-btn, .mobile-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          saveState(true);
+          renderTabsAndBadges();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      document.getElementById('btn-go-to-groups').addEventListener('click', () => {
+        state.activeTab = 'groups';
+        saveState(true);
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.getElementById('btn-go-to-finals').addEventListener('click', () => {
+        syncKnockoutPlayersFromStandings();
+        state.activeTab = 'finals';
+        saveState(true);
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.getElementById('btn-sample-names').addEventListener('click', () => {
+        const names = ['Ale Galán', 'Arturo Coello', 'Agustín Tapia', 'Fede Chingotto', 'Juan Lebrón', 'Martín Di Nenno'];
+        state.players.forEach((p, i) => { p.name = names[i]; });
+        saveState(true);
+        renderAll();
+        showToast('Nombres de ejemplo cargados.', 'info');
+      });
+
+      document.getElementById('match-format-select').addEventListener('change', (e) => {
+        state.matchFormat = e.target.value;
+        saveState(true);
+        renderAll();
+      });
+
+      document.getElementById('points-win-input').addEventListener('change', (e) => {
+        state.pointsWin = Math.max(0, parseInt(e.target.value, 10) || 0);
+        saveState(true);
+        renderGroupsSection();
+      });
+
+      document.getElementById('points-loss-input').addEventListener('change', (e) => {
+        state.pointsLoss = Math.max(0, parseInt(e.target.value, 10) || 0);
+        saveState(true);
+        renderGroupsSection();
+      });
+
+      document.getElementById('setup-final-bo3-btn').addEventListener('click', () => setFinalBestOf(3));
+      document.getElementById('setup-final-bo5-btn').addEventListener('click', () => setFinalBestOf(5));
+      document.getElementById('final-best-of-3-btn').addEventListener('click', () => setFinalBestOf(3));
+      document.getElementById('final-best-of-5-btn').addEventListener('click', () => setFinalBestOf(5));
+
+      document.getElementById('mode-random-btn').addEventListener('click', () => {
+        state.groupCreationMode = 'random';
+        saveState(true);
+        renderSetupSection();
+      });
+      document.getElementById('mode-pots-btn').addEventListener('click', () => {
+        state.groupCreationMode = 'pots';
+        saveState(true);
+        renderSetupSection();
+      });
+
+      document.getElementById('btn-draw-random-groups').addEventListener('click', drawRandomGroups);
+      document.getElementById('btn-draw-pots-random').addEventListener('click', drawFromPotsRandomly);
+      document.getElementById('btn-apply-pots-manual').addEventListener('click', applyPotsManualOrder);
+
+      document.getElementById('btn-save-now').addEventListener('click', () => saveState(false));
+      document.getElementById('btn-load-saved').addEventListener('click', () => loadState(false));
+
+      const confirmReset = () => {
+        openConfirm({
+          title: 'Reiniciar torneo',
+          message: 'Se borrarán los grupos, marcadores y resultados de la fase final. ¿Continuar?',
+          confirmText: 'Sí, reiniciar',
+          onConfirm: () => {
+            localStorage.removeItem(STORAGE_KEY);
+            state = createDefaultState();
+            renderAll();
+            showToast('Torneo reiniciado.', 'info');
+          },
+        });
+      };
+
+      document.getElementById('btn-reset-all').addEventListener('click', confirmReset);
+      document.getElementById('btn-new-tournament').addEventListener('click', confirmReset);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bindGlobalEvents();
+      if (!loadState(true)) {
+        renderAll();
+      }
+    });
+  </script>
+</body>
+</html>
